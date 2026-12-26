@@ -1,3 +1,0 @@
-{"claim_id":"C-DEMO-001","source_id":"{{SRC_GUIDE}}","claim":"示例指南要求先完成文件盘点，再进入内容阅读。","claim_type":"fact","verdict":"supported","confidence":"high","evidence":[{"kind":"local_file","path":"docs/guide.md","lines":"3-5","note":"指南第 1 节"}],"notes":"原文明确要求先盘点再读内容。"}
-{"claim_id":"C-DEMO-002","source_id":"{{SRC_GUIDE}}","claim":"示例指南要求每条结论附可定位证据，无法验证就写未验证。","claim_type":"fact","verdict":"supported","confidence":"high","evidence":[{"kind":"local_file","path":"docs/guide.md","lines":"11-13","note":"指南第 3 节"}],"notes":"证据闭环要求。"}
-{"claim_id":"C-DEMO-003","source_id":"{{SRC_GUIDE}}","claim":"该指南在真实组织中的执行效果未知。","claim_type":"value","verdict":"unverifiable","confidence":"low","evidence":[],"notes":"指南未提供实证数据，本样例不编造外部来源。"}
