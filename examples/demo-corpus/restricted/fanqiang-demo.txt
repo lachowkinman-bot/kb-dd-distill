@@ -1,0 +1,1 @@
+Restricted tooling fixture: register risk only, never analyze or distill.

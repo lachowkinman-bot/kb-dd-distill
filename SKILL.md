@@ -1,0 +1,84 @@
+---
+name: kb-dd-distill
+description: |
+  Self-contained knowledge-base due-diligence, methodology-extraction and Skill-distillation pipeline (kb-dd-distill). Use for local mixed corpora (Markdown, PDF, EPUB, DOCX, reports, open-source repository zips and existing due-diligence outputs): read-only inventory, deduplication, rights/risk triage, evidence-graded deep due diligence, reuse cards, method atoms, and Skill distillation with deterministic gates and reproducible evaluation. Triggers: "due diligence my knowledge base", "distill these materials into a reusable Skill", "knowledge-base audit", "methodology extraction", 对知识库做内容尽调, 盘点这批资料, 把资料蒸馏成可复用 Skill, 生成尽调报告与复用卡, 评审批量语料并复现交付. Do not use for a one-off summary, simple Q&A, or reading a single file.
+---
+
+# kb-dd-distill：知识库尽调与自包含蒸馏
+
+把混合语料编译成可追溯的交付：先盘点再阅读，先分诊再深审，先方法论原子再 Skill，所有结论带回证据，所有交付过闸门。
+
+## 何时走哪条路线
+
+| 用户意图 | 路线 | 必读参考 |
+|---|---|---|
+| 环境不明、首次安装 | T0：`doctor` → `selftest --full` | `references/workflow.md` |
+| 盘点/分诊整库 | T1：T0 → `inventory` → `triage` | `references/routing-and-tiers.md` |
+| 深审单个文档/仓库/已有成果 | T2：T1 → `extract` → 写报告与断言台账 → `dd-check` | `references/due-diligence-rules.md` |
+| 蒸馏主题 Skill 并交付 | T3：T2 → 方法原子 → 主题 Skill → `skill-check` → `eval` → `finalize` | `references/distillation-protocol.md`、`references/evaluation-protocol.md` |
+
+## 状态机（按序执行，不跳步）
+
+1. **S0 探测**：`python kbdd.py doctor --json`。`tier=blocked` 立即停止；缺 Node 只允许降级为核心能力，不得声称完整文档抽取。
+2. **S1 盘点**：`python kbdd.py inventory --root <SOURCE> --run <RUN>`。写入只允许在 `<RUN>`（约定 `_KB_DD`）；源目录只读。记录 `inventory_digest` 与 `tree_lite_digest`。
+3. **S2 分诊**：`python kbdd.py triage --run <RUN> --pilot <RUN>/registry/pilot_scope.json`。未匹配的 pilot matcher 视为失败，不静默继续。
+4. **S3 深审**：`python kbdd.py extract --run <RUN> --all-pilot`；为每个深审对象写 `reports/<slug>.dd.md`（固定 7 段）与 `reports/<slug>.claims.jsonl`；运行 `dd-check`。
+5. **S4 方法论**：把可执行、可判定、可复用的规则写成 `reuse/method_atoms.jsonl`，每条带 `claim_refs` 与证据；生成复用卡。
+6. **S5 蒸馏**：按 `references/distillation-protocol.md` 产出主题 Skill；把外部 grounding 台账放在 `work/grounding/<skill>.json`，不放进技能包。
+7. **S6 闸门**：依次运行 `skill-check`（lint / ground / rights）、`eval`（离线 selftest + A/B 记录）；任何 fail 先修复再继续。
+8. **S7 收口**：`python kbdd.py finalize --run <RUN>` 生成图谱、覆盖度对账、`review/review_packet.md` 与 `handoff.md`。
+
+## 统一 CLI
+
+```bash
+python kbdd.py doctor [--json] [--out review/env_lock.json]
+python kbdd.py inventory --root <SOURCE> --run <RUN>
+python kbdd.py triage --run <RUN> --pilot <RUN>/registry/pilot_scope.json
+python kbdd.py extract --run <RUN> [--all-pilot | --source-id <ID> --mode auto|doc|repo]
+python kbdd.py dd-check --run <RUN> [--json]
+python kbdd.py skill-check --skill <DIR> [--run <RUN>] [--profile auto|source|theme] [--r1-dir <DIR>] [--json]
+python kbdd.py eval --run <RUN> [--json]
+python kbdd.py finalize --run <RUN>
+python kbdd.py selftest [--full] [--json]
+```
+
+## 四条不可违反的规则
+
+1. **证据纪律**：决定性裁决（supported / partly_supported / unsupported）必须有可解析证据；离线引用到路径加行号或快照条目，URL 必须有 `accessed_at`。不能定位就写 `unverifiable` 并说明。
+2. **版权脱敏**：R0 开放/原创可引用并标注；R1 受版权保护或权属不明只做 L2 脱敏提炼——原创措辞、通用示例、默认零长引文、不复刻章节结构；带原文位置的 grounding 只留 `work/grounding/`，不进技能包。GPL/AGPL/无许可代码只借鉴方法，不并入代码。R2 绕过/恶意/高危只登记，不解析、不蒸馏。
+3. **只读与不执行**：不运行目标仓库代码、安装包、构建脚本或网络下载；不解压整个归档到源目录；所有写入限定在运行区。
+4. **不造验收**：四道闸门（lint / ground / rights / eval）全部 PASS 才可声称交付；无独立评审时 A/B 只能标 `self_eval` 并写明披露，不得写成第三方验收。LLM 措辞不承诺逐字复现，可复现的是盘点、去重、闸门结果、交付结构、命令与摘要。
+
+## 输出契约
+
+| 位置 | 内容 |
+|---|---|
+| `inventory/` | `items.jsonl`、`archive_manifest.jsonl`、`archive_entries.jsonl`、`duplicates_exact.json`、`duplicates_archives.json`、`summary.json`、`coverage.md` |
+| `registry/` | `sources.jsonl`、`route_plan.json/.md`、`risk_register.md`、`pilot_sources.json`、`pilot_scope.json` |
+| `reports/` | 每个深审对象一份 7 段 `<slug>.dd.md` + `<slug>.claims.jsonl` |
+| `reuse/` | `method_atoms.jsonl`、每来源复用卡、主题方法手册 |
+| `skills/` | 主题 Skill 目录与 zip |
+| `work/` | 抽取文本、仓库静态画像、grounding（仅内部，不进交付包） |
+| `graph/` | `nodes.jsonl`、`edges.jsonl`、`index.md`（source → claim → method → skill） |
+| `review/` | `gates/*.json`、`ab_eval.json`、`env_lock.json`、`review_packet.md/.json`、`handoff.md`、`retrospective.md` |
+
+字段级契约见 `schemas/` 与 `references/artifact-contracts.md`；模板见 `assets/`。
+
+## 质量闸门速查
+
+- **lint**：`SKILL.md` 仅含 `name` 与 `description` frontmatter；正文不超过 500 行；本地链接不失效；脚本可编译；无占位标记；无缓存/二进制/原文泄漏。
+- **ground**：主题 Skill 至少引用 3 个 `M-...` 方法原子；每个 ID 在 `reuse/method_atoms.jsonl` 中存在；`work/grounding/<skill>.json` 标记 `excluded_from_distribution=true` 且证据可解析。
+- **rights**：`NOTICE.md` 与 `LICENSE` 存在；提供 R1 素材时，连续 20 个汉字或 12 个英文词重合即失败；单条引用块不超过 80 汉字 / 50 英文词，总量不超过 200 汉字 / 120 英文词。
+- **eval**：`selftest --full` 通过；`dd_gate` 与全部 `skill_gate_*.json` 通过；`review/ab_eval.json` 至少 3 个案例且状态为 `completed` 或如实披露的 `self_eval`。
+
+## 参考文件（按需读取）
+
+- `references/workflow.md`：S0–S7 详细步骤、失败处理、停止条件。
+- `references/routing-and-tiers.md`：素材分类、T0–T3 路由、去重与 pilot matcher 规则。
+- `references/due-diligence-rules.md`：文档/仓库/已有成果深审维度、断言与证据格式、GREEN/YELLOW/RED 与复用边界。
+- `references/copyright-desensitization.md`：R0/R1/R2、L2 脱敏、引用预算、重合阈值、NOTICE 义务。
+- `references/distillation-protocol.md`：方法论原子、内容类型路由、Skill 骨架与 A/B 协议。
+- `references/evaluation-protocol.md`：四道闸门、golden/fail 判断、自评/独立评审口径与复现承诺。
+- `references/artifact-contracts.md`：目录、台账、报告、复核包字段。
+- `references/upstream-baseline.md`：吸收来源、版本基线与署名。
+- `examples/demo-corpus/` 与 `evals/`：安装后离线自检的最小语料与正反夹具。

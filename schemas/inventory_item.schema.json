@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://local/kb-dd-distill/schemas/inventory_item.schema.json",
+  "title": "Inventory Item",
+  "type": "object",
+  "required": ["item_id", "rel_path", "name", "ext", "size", "sha256", "mtime_ns", "top_bucket", "kind_raw", "path_flags", "is_symlink"],
+  "properties": {
+    "item_id": {"type": "string", "pattern": "^I-[0-9a-f]{12}$"},
+    "rel_path": {"type": "string"},
+    "name": {"type": "string"},
+    "ext": {"type": "string"},
+    "size": {"type": "integer", "minimum": 0},
+    "sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+    "mtime_ns": {"type": "integer"},
+    "top_bucket": {"type": "string"},
+    "kind_raw": {"type": "string"},
+    "path_flags": {"type": "array", "items": {"type": "string"}},
+    "is_symlink": {"type": "boolean"}
+  }
+}
