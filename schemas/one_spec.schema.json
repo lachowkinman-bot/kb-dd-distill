@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://local/kb-dd-distill/schemas/one_spec.schema.json",
+  "title": "Single-Source Distillation Spec (one_spec.json)",
+  "type": "object",
+  "required": ["name", "description", "summary", "source_level", "reuse_boundary", "content_type", "claims", "method_atoms", "skill_files"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"},
+    "description": {"type": "string", "minLength": 30, "maxLength": 900},
+    "summary": {"type": "string", "minLength": 10},
+    "source_level": {"enum": ["GREEN", "YELLOW", "RED"]},
+    "reuse_boundary": {"enum": ["DIRECT", "ADAPT", "REFERENCE_ONLY", "BLOCKED"]},
+    "content_type": {"enum": ["A", "B", "C", "D", "E", "F"]},
+    "verification_notes": {"type": "string"},
+    "reuse_notes": {"type": "string"},
+    "open_items": {"type": "array", "items": {"type": "string"}},
+    "claims": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["claim_id", "claim", "claim_type", "verdict", "confidence"],
+        "properties": {
+          "claim_id": {"type": "string", "pattern": "^C-[A-Z0-9][A-Z0-9-]{2,}$"},
+          "claim": {"type": "string", "minLength": 4},
+          "claim_type": {"enum": ["fact", "number", "date", "causal", "value", "definition", "license", "security", "coverage", "other"]},
+          "verdict": {"enum": ["supported", "partly_supported", "unsupported", "unverifiable", "not_applicable"]},
+          "confidence": {"enum": ["high", "medium", "low"]},
+          "lines": {"type": "string", "pattern": "^L?[0-9]+(-L?[0-9]+)?$"},
+          "evidence": {"type": "array", "items": {"type": "object"}},
+          "notes": {"type": "string"}
+        }
+      }
+    },
+    "method_atoms": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["method_id", "name", "phase", "when_to_use", "inputs", "steps", "decision_rules", "failure_modes", "claim_refs", "reuse_level"],
+        "properties": {
+          "method_id": {"type": "string", "pattern": "^M-[A-Z0-9][A-Z0-9-]{2,}$"},
+          "name": {"type": "string", "minLength": 2},
+          "phase": {"type": "string", "minLength": 2},
+          "when_to_use": {"type": "string", "minLength": 4},
+          "inputs": {"type": "array", "items": {"type": "string"}},
+          "steps": {"type": "array", "minItems": 2, "items": {"type": "string"}},
+          "decision_rules": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+          "failure_modes": {"type": "array", "items": {"type": "string"}},
+          "claim_refs": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+          "reuse_level": {"enum": ["R0", "R1_desensitized"]},
+          "lines": {"type": "string", "pattern": "^L?[0-9]+(-L?[0-9]+)?$"},
+          "evidence": {"type": "array", "items": {"type": "object"}}
+        }
+      }
+    },
+    "skill_files": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {"type": "string"},
+      "required": ["SKILL.md"]
+    },
+    "ab_eval": {"type": ["object", "null"]}
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "name": "one-demo-skill",
+  "description": "Evidence-first single-source demo skill: inventory sources before reading, attach locatable evidence to every conclusion, and stop to record unverified items when evidence is missing. Use when a compact evidence discipline checklist is needed.",
+  "summary": "A synthetic short guide distilled into a minimal evidence-first Skill. It is a selftest fixture, not a real domain method.",
+  "source_level": "GREEN",
+  "reuse_boundary": "ADAPT",
+  "content_type": "A",
+  "verification_notes": "Two supported claims point to extracted lines 4-5 and 10-11; the third claim is intentionally unverifiable to exercise the unverifiable path.",
+  "reuse_notes": "Only abstract evidence-discipline rules are reused; no source wording is copied into the Skill files.",
+  "open_items": ["No real-world adoption data is present in this synthetic fixture."],
+  "claims": [
+    {"claim_id": "C-ONE-001", "claim": "该指南要求先完成文件盘点，再进入内容阅读。", "claim_type": "fact", "verdict": "supported", "confidence": "high", "lines": "4-5", "notes": "第 1 节要求先盘点。"},
+    {"claim_id": "C-ONE-002", "claim": "该指南要求结论附可定位证据，无法验证时明确写未验证。", "claim_type": "fact", "verdict": "supported", "confidence": "high", "lines": "10-11", "notes": "第 3 节证据闭环。"},
+    {"claim_id": "C-ONE-003", "claim": "该合成指南在真实组织中的执行效果未知。", "claim_type": "value", "verdict": "unverifiable", "confidence": "low", "lines": "", "notes": "原文没有实证数据，本样例不编造证据。"}
+  ],
+  "method_atoms": [
+    {"method_id": "M-ONE-001", "name": "Inventory before reading", "phase": "Intake", "when_to_use": "Before interpreting any unfamiliar corpus or document set", "inputs": ["source corpus", "inventory manifest"], "steps": ["List sources and freeze a manifest before reading content.", "Record scope and gaps before drawing conclusions."], "decision_rules": ["If the inventory is missing, stop and build it first."], "failure_modes": ["Reading a few excerpts and extrapolating coverage."], "claim_refs": ["C-ONE-001"], "reuse_level": "R1_desensitized", "lines": "4-5"},
+    {"method_id": "M-ONE-002", "name": "Locatable evidence per conclusion", "phase": "Evidence", "when_to_use": "When writing a report, checklist or decision recommendation", "inputs": ["claims", "locators"], "steps": ["Write each conclusion as a checkable sentence.", "Attach a file/line locator or mark it unverifiable."], "decision_rules": ["A decisive verdict without a locator is rejected."], "failure_modes": ["Citing a source name without a locator."], "claim_refs": ["C-ONE-002"], "reuse_level": "R1_desensitized", "lines": "10-11"},
+    {"method_id": "M-ONE-003", "name": "Stop and log unverified items", "phase": "Evidence", "when_to_use": "When a claim cannot be verified from the available source", "inputs": ["candidate claim", "missing evidence"], "steps": ["Downgrade the claim to unverifiable.", "Record what evidence is missing in the open-items list."], "decision_rules": ["Never fill an evidence gap with confident wording."], "failure_modes": ["Turning an unsupported claim into a supported one."], "claim_refs": ["C-ONE-002", "C-ONE-003"], "reuse_level": "R1_desensitized", "lines": "10-11"}
+  ],
+  "skill_files": {
+    "SKILL.md": "# One Demo Skill\n\nUse this compact checklist when a task needs strict evidence discipline.\n\n## Workflow\n\n1. Inventory the material before reading content (M-ONE-001).\n2. Attach a locatable line reference to every decisive conclusion (M-ONE-002).\n3. If no locator exists, stop, mark the claim unverifiable, and log what is missing (M-ONE-003).\n\nSee [the playbook](references/playbook.md) for the short rules.\n\n## Stop conditions\n\n- The source manifest is missing.\n- A decisive claim has no locatable evidence.\n",
+    "references/playbook.md": "# Playbook\n\n- **M-ONE-001**: list sources and freeze the manifest before interpreting content.\n- **M-ONE-002**: every decisive claim needs a file and line locator.\n- **M-ONE-003**: when the locator is missing, record the claim as unverified and list the missing evidence.\n"
+  },
+  "ab_eval": null
+}

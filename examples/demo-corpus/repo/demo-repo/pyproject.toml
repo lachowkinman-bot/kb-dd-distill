@@ -1,0 +1,6 @@
+[project]
+name = "demo-repo"
+version = "0.1.0"
+description = "Synthetic fixture for kb-dd-distill selftest"
+license = {text = "MIT"}
+dependencies = ["requests>=2"]

@@ -1,0 +1,7 @@
+{
+  "schema_version": "1.0",
+  "skill": "golden-skill",
+  "method_ids": ["M-DEMO-001", "M-DEMO-002", "M-DEMO-003"],
+  "excluded_from_distribution": true,
+  "note": "合成自检用外部 grounding 台账，不进入技能包。"
+}
