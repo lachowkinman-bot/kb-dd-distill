@@ -123,6 +123,34 @@ def _build_r1_index(r1_dir: Path | None, whitelist):
     return idx
 
 
+def _overlap_line_numbers(text: str, r1_idx, cjk_n=20, en_n=12):
+    """Return {line_no: hits} for normalized n-grams that match the R1 index."""
+    hits = {}
+
+    def add(seq, line_of, n, kind):
+        for i in range(len(seq) - n + 1):
+            if kind == "cjk":
+                w = "".join(seq[i:i + n])
+            else:
+                w = " ".join(seq[i:i + n])
+            if (kind, w) in r1_idx:
+                ln = line_of[i]
+                hits[ln] = hits.get(ln, 0) + 1
+
+    cjk_seq, cjk_lines = [], []
+    word_seq, word_lines = [], []
+    for li, line in enumerate(text.splitlines(), 1):
+        for ch in CJK_RUN_RE.findall(line):
+            cjk_seq.append(ch)
+            cjk_lines.append(li)
+        for w in EN_WORD_RE.findall(line.lower()):
+            word_seq.append(w)
+            word_lines.append(li)
+    add(cjk_seq, cjk_lines, cjk_n, "cjk")
+    add(word_seq, word_lines, en_n, "en")
+    return hits
+
+
 def _scan_quotes_and_overlap(skill_dir: Path, r1_idx, r1_dir: Path | None):
     quote_errors, overlap_hits = [], []
     total_cjk, total_words, block_count = 0, 0, 0
@@ -157,7 +185,8 @@ def _scan_quotes_and_overlap(skill_dir: Path, r1_idx, r1_dir: Path | None):
             inter = sh & r1_idx
             if inter:
                 kinds = sorted({k for k, _ in inter})
-                overlap_hits.append({"file": rel, "windows": len(inter), "kinds": kinds, "sample_hash": hashlib.sha256(sorted(v for _, v in inter)[0].encode("utf-8")).hexdigest()[:12]})
+                line_hits = _overlap_line_numbers(t, r1_idx)
+                overlap_hits.append({"file": rel, "windows": len(inter), "kinds": kinds, "sample_hash": hashlib.sha256(sorted(v for _, v in inter)[0].encode("utf-8")).hexdigest()[:12], "lines": sorted(line_hits)[:30]})
     if total_cjk > 200 or total_words > 120:
         quote_errors.append(f"total quote budget exceeded: cjk={total_cjk}/200 en_words={total_words}/120")
     return {"blockquotes": block_count, "cjk_chars": total_cjk, "en_words": total_words, "errors": quote_errors}, overlap_hits
@@ -367,7 +396,8 @@ def check_skill(skill_dir: Path, run_dir: Path | None = None, profile: str = "au
     stats["r1_overlap_hits"] = sum(h["windows"] for h in overlap_hits)
     errors_by_gate["rights"].extend(qstats["errors"])
     for h in overlap_hits:
-        errors_by_gate["rights"].append(f"R1 verbatim overlap detected in {h['file']}: {h['windows']} window(s) kinds={','.join(h['kinds'])} sample={h['sample_hash']}")
+        lines_txt = ",".join(str(x) for x in h.get("lines", [])[:15])
+        errors_by_gate["rights"].append(f"R1 verbatim overlap detected in {h['file']}: {h['windows']} window(s) kinds={','.join(h['kinds'])} sample={h['sample_hash']} lines={lines_txt}")
     rights_meta = {"overlap_status": "checked" if r1_idx is not None else "not_applicable", "r1_files": len(list(r1_effective.rglob("*"))) if r1_effective and r1_effective.is_dir() else 0, "whitelist_phrases": len(whitelist), "quote_budget": {"cjk_chars": qstats["cjk_chars"], "en_words": qstats["en_words"], "blockquotes": qstats["blockquotes"]}}
 
     # v1.2 contract / precision / mode gate (single-source runs with one_spec.json; legacy v1 accepted with warning)

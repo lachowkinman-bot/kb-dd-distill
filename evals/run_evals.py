@@ -472,8 +472,8 @@ def run_all(skill_dir: Path, full: bool):
             (one_run / "one_spec.json").write_text(json.dumps(bad, ensure_ascii=False, indent=2), encoding="utf-8")
             rc2, so2, se2 = run_cmd(skill_dir, ["one", "build", "--run", str(one_run)])
             txt = so2 + se2
-            return (rc2 == 1 and "R1 verbatim overlap detected" in txt), f"rc={rc2} out={txt[-500:]}"
-        record("T23", "one build fail: R1 verbatim overlap in generated skill is rejected", t_one_overlap_fail)
+            return (rc2 == 1 and "R1 verbatim overlap detected" in txt and "lines=" in txt), f"rc={rc2} out={txt[-500:]}"
+        record("T23", "one build fail: R1 verbatim overlap is rejected with line diagnostics", t_one_overlap_fail)
 
         def t_one_auto_map():
             src = tmp / "one-map-article.md"

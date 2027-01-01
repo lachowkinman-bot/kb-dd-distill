@@ -6,7 +6,7 @@ English | [简体中文](README.zh-CN.md)
 
 `kb-dd-distill` turns a mixed local corpus — Markdown, PDF, EPUB, DOCX, reports, open-source repository zips and existing due-diligence outputs — into auditable deliverables: a read-only inventory, rights-aware triage, evidence-graded due-diligence reports, reuse cards, method atoms and a distilled Agent Skill that passes deterministic gates. It absorbs and rewrites the workflows of four earlier projects into one installable Agent Skill with zero third-party Python or Node packages.
 
-- **Version**: `1.2.0-rc.1` (2027-01-01, release candidate) — Capability Card v2 (`C/π/T/R` contract + `L1/L2_experience_weight` precision), quality label ladder (`candidate → gates-only → self-evaluated → verified → usage-verified`), depth budgets, versioned history + rollback, untrusted-source/prompt-injection guard, secret/PII gate, 34 offline evals. **Stable v1.2.0 is gated on real-provider + independent-review acceptance; until then this is a release candidate (`engineering preview`), not a claim of verified semantic quality.**
+- **Version**: `1.2.0-rc.2` (2027-01-01, release candidate) — Capability Card v2 (`C/π/T/R` contract + `L1/L2_experience_weight` precision), quality label ladder (`candidate → gates-only → self-evaluated → verified → usage-verified`), depth budgets, versioned history + rollback, untrusted-source/prompt-injection guard, secret/PII gate, 34 offline evals. rc.2 adds R1 overlap line diagnostics + stronger repair guidance (field-enumeration rewriting, schema-copy file removal) and decisive-support guidance: DeepSeek `deepseek-chat` now passes 3/3 frozen samples (Chinese prompt, PEAR PDF, JEV long book via map-reduce) after ≤1 repair, and Ollama `qwen2.5:14b` passes 1/1. **Stable v1.2.0 is still gated on 10-task independent semantic review + human sign-off, multi-source corpus auto lane, 2 real Agent hosts and Linux CI; until then this is a release candidate (`engineering preview`), not a claim of verified semantic quality.**
 - **License**: Apache License 2.0 (`LICENSE`, `NOTICE.md`, upstream notices under `licenses/`)
 - **Skill entry**: `SKILL.md` (`name: kb-dd-distill`; compatible with Claude Code / Codex / OpenCode / Agent Skills style harnesses)
 - **Runtime**: Python 3.9+ standard library for the core; Node.js 18+ for PDF / EPUB / DOCX / ODT / HTML extraction. No `pip install` or `npm install` is required.
@@ -42,7 +42,7 @@ Task tiers: **T0** environment/selftest, **T1** deterministic inventory and tria
 
 ### Option A — download a release zip
 
-Download `kb-dd-distill-1.2.0-rc.1.zip` from the Releases page (v1.2.0-rc.1 pre-release), unzip it, then:
+Download `kb-dd-distill-1.2.0-rc.2.zip` from the Releases page (v1.2.0-rc.2 pre-release), unzip it, then:
 
 ```bash
 python kb-dd-distill/install.py --target ~/.agents/skills

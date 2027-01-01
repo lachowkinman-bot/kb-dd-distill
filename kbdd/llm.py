@@ -226,14 +226,14 @@ def _spec_instructions(one: dict, manifest: dict, total_lines: int, method_prefi
 硬性规则：
 1. 只输出一个 JSON 对象，不要 Markdown 代码块，不要解释。schema_version 必须是 "2.0"。
 2. 证据定位：claims 与 method_atoms 使用 `lines` 字段，格式 "起-止"（如 "12-25"），行号是输入文本中显示的行号 L1..L{total_lines}；即使原文是 PDF/EPUB，也必须引用抽取后的 source.txt 行号，不得编造。supported/partly_supported/unsupported 必须有合法 lines；无法验证写 unverifiable、confidence 写低、notes 解释原因。
-3. claims 至少 3 条；claim_type 必须是 fact/number/date/causal/value/definition/license/security/coverage/other 之一；verdict 必须是 supported/partly_supported/unsupported/unverifiable/not_applicable；confidence 必须是 high/medium/low。至少 3 条决定性断言中 supported+partly_supported 占比须 ≥ 70%；若有 unsupported 必须设置 "resolved": true 并在 notes 说明如何解决，否则不要写 unsupported。
+3. claims 写 4–6 条；claim_type 必须是 fact/number/date/causal/value/definition/license/security/coverage/other 之一；verdict 必须是 supported/partly_supported/unsupported/unverifiable/not_applicable；confidence 必须是 high/medium/low。至少 4 条必须是 supported 或 partly_supported（每条有合法 lines）；unverifiable 最多 1 条；不要写 unsupported（除非 resolved=true 且在 notes 说明解决方式）。目标：supported+partly_supported 占 decisive（supported/partly/unsupported）≥ 70%，最好 100%。如果一条 claim 找不到直接证据，就改成 unverifiable 或删掉，绝不能为了凑数编造 supported。
 4. 顶层 skill_contract 必须包含非空 C、pi、T、R 四个数组：C=适用条件，pi=执行策略顺序，T=终止/转人工条件，R=输入输出/工具接口。skill_mode 取 operator（操作执行）、advisor（判断顾问）、coach（教学教练）、expert（能力+行为双轨）或 repo_operator（代码库操作）。
 5. method_atoms 至少 3 个，覆盖至少 2 个不同 phase；method_id 使用 `M-{method_prefix}-001`、`M-{method_prefix}-002`……；每个必须包含 name、phase、when_to_use、inputs（数组）、steps（≥2 条，动词开头）、decision_rules（≥1 条）、failure_modes（至少 1 条或 contract.T 非空）、claim_refs（引用本 JSON 中存在的 claim_id）、track（capability|behavior，默认 capability）、precision（L1 或 L2_experience_weight）、contract（含非空 C/pi/T/R）、lines。至少 1 个 method 的 precision 为 L1（或在 method 中给出非空 validation）。
    - L1：可精确编码为确定步骤/检查/校验的规则。
    - L2_experience_weight：依赖经验、权衡或判断权重、无法完全语言编码的方法；必须同时给出 examples（≥1）与/或 counterexamples（≥1），以及 feedback_requirement（需要怎样的真实反馈来校准）；当 L2 原子超过总数一半时，skill_mode 必须是 advisor/coach/expert，且每个 L2 原子都必须同时有 examples 或 counterexamples 以及 feedback_requirement。
    - {reuse_rule}
 6. skill_files 是 {{相对路径: 文件内容}} 的映射，必须包含 SKILL.md。SKILL.md 的 frontmatter 只能有 name 与 description；name 等于 `{one['name']}`，description 写清能力与触发场景（<900 字符）；正文 < 500 行，按状态机/阶段组织，包含适用条件、执行策略、停止条件与接口，并逐一提及所有 method_id。SKILL.md 中的本地 Markdown 链接必须指向 skill_files 中真实存在的文件。不要包含 LICENSE、NOTICE.md、VERSION、skill_manifest.json 或 references/skill-contract.md（构建器自动生成）。
-7. skill_files 内容必须原创重写，不复制来源原文段落；不得出现 > 开头的引用块；不得出现英文全大写占位词；不得包含任何 API key/token/密钥/个人手机号/身份证号；只能使用文本扩展名（.md/.txt/.json/.py/.mjs/.js/.sh/.yml/.yaml）。
+7. skill_files 内容必须原创重写，不复制来源原文段落。R1 来源的红线：你的 SKILL.md 与每个 references/*.md 不得包含来源中连续 20 个汉字或 12 个英文词的片段；来源若是规则/提示词/协议清单（例如审计提示词），严禁逐条复述其原句，必须改变章节结构、用自己概括的行动步骤/检查表重写，宁可更短更抽象；闸门比对前会剥离标点，所以也不要按来源原顺序连续罗列其字段/指标/检查项/取值枚举（会拼成连续 ≥20 汉字命中），请按自己的类别分组、只保留最关键项或改为一两句类别概括；不要生成照抄来源字段清单的 output-schema/report-shape 类文件；凡是把来源的表头/字段/维度枚举用顿号或逗号连成一串的句子一律禁止；R1 来源只保留原创方法型 references（playbook/checklist 等）。不得出现 > 开头的引用块；不得出现英文全大写占位词；不得包含任何 API key/token/密钥/个人手机号/身份证号；只能使用文本扩展名（.md/.txt/.json/.py/.mjs/.js/.sh/.yml/.yaml）。
 8. content_type 选择：A 操作方法论 / B 技术规范 / C 思维洞察 / D 单篇 / E 人文思想 / F 创作技法；线索推荐 {rec}（置信度 {conf}）仅供参考。若材料以 L2 经验判断为主，诚实选择 advisor/coach 并给出示例/反例/反馈校准，不要硬包装成可精确判定规则；若材料没有至少 3 个可执行方法或证据不足，应在 summary/verification_notes 说明并尽量给出诚实的 advisor 结构，而不是编造。
 9. ab_eval、independent_review、usage_eval 均设为 null（构建器把单源快速通道默认标为 A/B 未执行，不伪造独立评审或使用反馈分数）。summary、verification_notes、reuse_notes、open_items 用简洁事实句；写作语言：{language}；depth={depth}。
 10. 只提炼真正可执行、可判定、可复用的方法；不要写成读书笔记或章节摘要。来源是单篇文章时不要硬造宏大体系。
@@ -345,14 +345,47 @@ def repair_one_spec(one: dict, previous_spec: dict, error_text: str, *, base_url
     rights = one.get("rights_level") or "R1"
     system = (
         "你是一个 JSON 修复编辑。上一个 one_spec 未通过 v2.0 确定性闸门。请根据错误信息修复并输出完整的新 one_spec JSON（只输出 JSON，不要代码块/解释）。"
-        "保留原有优点；修复所有错误；不得编造不存在的证据行号；不得复制原文长段；R1 素材必须原创脱敏；不得包含密钥/PII；skill_files 的 SKILL.md frontmatter 只能 name 与 description；"
+        "保留原有优点；修复所有错误；不得编造不存在的证据行号；不得包含密钥/PII；skill_files 的 SKILL.md frontmatter 只能 name 与 description；"
+        "如果错误包含 R1 verbatim overlap：注意闸门会先剥离标点/空格再比对连续 20 个汉字或 12 个英文词，所以只换同义词、改标点、加分隔符都无效。用户消息末尾的【R1 命中行】用 >> 标出了报错行；必须彻底删掉或改写这些行及其所在句子/列表，不能只改一两个字。把报错的整个文件（SKILL.md 或 references/*.md）视为不可沿用、整体另起炉灶重写（不要局部修补上一版，也不要沿用上一版里的摘要/原则句子）；不要按来源原顺序罗列其字段/指标/检查项清单（闸门把标点去掉后整串字段会连续命中），改为按你自己的 3–5 个类别分组、只保留最关键的项目、全部用你自己的动作化短句重写；如果 >> 行是字段取值/术语枚举（形如 A、B、C、D…）或把来源表头/维度用顿号连成的列表，必须整句删除或改成类别概括（例如“观察维度按方法卡中的关键维度记录”），绝不保留原枚举顺序或原字段名串；即使只命中 1–3 个窗口，也必须删掉或彻底改写整个相关句子；对 R1 来源，禁止保留 references/output-schema.md、references/report-shape.md 这类复述来源输出字段的文件——直接把整个文件从 skill_files 删除，并删除 SKILL.md 中指向它的链接；如果其他 references 文件本质上只是来源字段字典或提示词复述，也直接删除（R1 原创优先于细节丰富，只保留 SKILL.md + references/playbook.md 也可接受）；宁可大幅缩短也不得保留原文词序/字段原序。"
+        "如果错误包含 decisive claim support ratio：把证据不足或推测性的 claims 改成 unverifiable 或删除，并补充 4 条以上有真实 lines 的 supported/partly_supported claims，使 supported+partly 占 decisive ≥70%（建议 4 条 supported + 0 条 unsupported）。"
         "SKILL.md 引用所有 method_id 且本地链接存在；schema_version 必须为 2.0；顶层 skill_contract 与每个 method atom 的 contract 必须含非空 C/pi/T/R；"
         "每个 method 指定 precision=L1 或 L2_experience_weight（L2 必须有 examples/counterexamples 与 feedback_requirement）；至少 3 个 claims、3 个 method_atoms 且覆盖至少 2 个 phase；"
         "至少 1 个 L1 原子或 validation；L2 超过一半时 skill_mode 必须为 advisor/coach/expert；ab_eval/independent_review/usage_eval 设为 null。"
     )
+    overlap_block = ""
+    if error_text and "R1 verbatim overlap" in error_text:
+        files = previous_spec.get("skill_files") if isinstance(previous_spec, dict) else {}
+        files = files if isinstance(files, dict) else {}
+        targets = {}
+        for m in re.finditer(r"R1 verbatim overlap detected in ([^\s:]+):[^\n]*?lines=([0-9,]+)", error_text):
+            fname = m.group(1).strip()
+            nums = {int(x) for x in m.group(2).split(",") if x.strip().isdigit()}
+            if fname in files and nums:
+                targets.setdefault(fname, set()).update(nums)
+        chunks = []
+        for fname, nums in targets.items():
+            content = str(files.get(fname) or "")
+            lines = content.splitlines()
+            # show offending lines with 2 lines of context, marked >>
+            show = set()
+            for n in nums:
+                for k in range(max(1, n - 2), min(len(lines), n + 2) + 1):
+                    show.add(k)
+            out_lines = []
+            prev = None
+            for k in sorted(show):
+                if prev is not None and k > prev + 1:
+                    out_lines.append("  ...")
+                mark = ">>" if k in nums else "  "
+                out_lines.append(f"{mark}{k:4d} | {lines[k - 1][:240]}")
+                prev = k
+            chunks.append(f"文件 {fname}（共 {len(lines)} 行）：\n" + "\n".join(out_lines))
+        if chunks:
+            overlap_block = "【R1 命中行（>> 标记的必须改写/删除，连同其所在句子与列表；不要只改一两个字）】\n" + "\n\n".join(chunks)[:12000] + "\n\n"
     user = (
         f"【skill name】{one['name']}\n【rights】{rights}\n【language】{language}\n【depth】{depth}\n"
         "【闸门错误】\n" + (error_text or "")[-6000:] + "\n\n"
+        + overlap_block +
         "【上一个 one_spec】\n" + json.dumps(previous_spec, ensure_ascii=False) + "\n\n"
         f"请输出修复后的完整 one_spec JSON（schema_version=2.0；method_id 前缀使用 M-{prefix}-；不要输出解释）。"
     )

@@ -6,7 +6,7 @@
 
 `kb-dd-distill` 把混合本地语料——Markdown、PDF、EPUB、DOCX、报告、开源仓库 zip 与已有尽调成果——编译成可审计交付：只读盘点、权利分级路由、证据型深审报告、复用卡、方法论原子，以及通过确定性闸门的主题 Agent Skill。它把四个既有 Apache-2.0 项目的工作流吸收重写为一个可安装技能，且不依赖任何第三方 Python 或 Node 包。
 
-- **版本**：`1.2.0-rc.1`（2027-01-01，release candidate）—— Capability Card v2（`C/π/T/R` 契约 + `L1/L2_experience_weight` 精度）、质量标签阶梯（`candidate → gates-only → self-evaluated → verified → usage-verified`）、深度预算、版本历史与回滚、不可信来源/提示注入防护、密钥/PII 闸门、34 项离线自检。**正式 v1.2.0 需通过真实模型端点 + 独立评审验收；当前为候选版（engineering preview），不声称语义质量已验证。**
+- **版本**：`1.2.0-rc.2`（2027-01-01，release candidate）—— Capability Card v2（`C/π/T/R` 契约 + `L1/L2_experience_weight` 精度）、质量标签阶梯（`candidate → gates-only → self-evaluated → verified → usage-verified`）、深度预算、版本历史与回滚、不可信来源/提示注入防护、密钥/PII 闸门、34 项离线自检。rc.2 增强 R1 重合诊断（报错行号 + 更强修复指引：改写字段枚举、删除照抄 schema 的文件）与决定性支持率提示：DeepSeek `deepseek-chat` 在冻结样本上 3/3 通过（中文提示词、PEAR 论文、JEV 长书 map-reduce，均 ≤1 次修复），Ollama `qwen2.5:14b` 1/1 通过。**正式 v1.2.0 仍需 10 任务独立语义盲评 + 人工签字、多源 corpus 自动通道、2 个真实 Agent 宿主与 Linux CI；当前为候选版（engineering preview），不声称语义质量已验证。**
 - **许可证**：Apache License 2.0（见 `LICENSE`、`NOTICE.md`，四个上游 NOTICE 全文在 `licenses/`）
 - **技能入口**：`SKILL.md`（`name: kb-dd-distill`；兼容 Claude Code / Codex / OpenCode / Agent Skills 风格宿主）
 - **运行时**：核心用 Python 3.9+ 标准库；PDF/EPUB/DOCX/ODT/HTML 抽取用 Node.js 18+（只使用 Node 内建模块）。无需 `pip install` 或 `npm install`。
@@ -42,7 +42,7 @@ S0 doctor / selftest --full
 
 ### 方式 A：下载 Release 源码包（推荐）
 
-从 Releases 下载 `kb-dd-distill-1.2.0-rc.1.zip`（v1.2.0-rc.1 pre-release）并解压，然后执行：
+从 Releases 下载 `kb-dd-distill-1.2.0-rc.2.zip`（v1.2.0-rc.2 pre-release）并解压，然后执行：
 
 ```bash
 python kb-dd-distill/install.py --target ~/.agents/skills
