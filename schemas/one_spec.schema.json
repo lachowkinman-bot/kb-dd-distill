@@ -1,20 +1,36 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://local/kb-dd-distill/schemas/one_spec.schema.json",
-  "title": "Single-Source Distillation Spec (one_spec.json)",
+  "title": "Single-Source Distillation Spec v2.0 (one_spec.json)",
   "type": "object",
-  "required": ["name", "description", "summary", "source_level", "reuse_boundary", "content_type", "claims", "method_atoms", "skill_files"],
+  "required": ["schema_version", "name", "description", "summary", "skill_mode", "skill_contract", "source_level", "reuse_boundary", "content_type", "claims", "method_atoms", "skill_files"],
   "properties": {
-    "schema_version": {"const": "1.0"},
+    "schema_version": {"enum": ["1.0", "2.0"]},
     "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"},
+    "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+"},
     "description": {"type": "string", "minLength": 30, "maxLength": 900},
     "summary": {"type": "string", "minLength": 10},
+    "skill_mode": {"enum": ["operator", "advisor", "coach", "expert", "repo_operator"]},
+    "skill_contract": {
+      "type": "object",
+      "required": ["C", "pi", "T", "R"],
+      "properties": {
+        "C": {"type": ["string", "array", "object"]},
+        "pi": {"type": ["string", "array", "object"]},
+        "T": {"type": ["string", "array", "object"]},
+        "R": {"type": ["string", "array", "object"]}
+      }
+    },
     "source_level": {"enum": ["GREEN", "YELLOW", "RED"]},
     "reuse_boundary": {"enum": ["DIRECT", "ADAPT", "REFERENCE_ONLY", "BLOCKED"]},
     "content_type": {"enum": ["A", "B", "C", "D", "E", "F"]},
+    "teaching_contract": {"type": "object", "required": ["diagnosis", "practice", "rubric", "common_errors", "fading"]},
+    "behavior_contract": {"type": "object", "required": ["interaction_rules", "corrections"]},
     "verification_notes": {"type": "string"},
     "reuse_notes": {"type": "string"},
     "open_items": {"type": "array", "items": {"type": "string"}},
+    "changelog": {"type": "array", "items": {"type": "string"}},
+    "change_reason": {"type": "string"},
     "claims": {
       "type": "array",
       "minItems": 3,
@@ -27,7 +43,8 @@
           "claim_type": {"enum": ["fact", "number", "date", "causal", "value", "definition", "license", "security", "coverage", "other"]},
           "verdict": {"enum": ["supported", "partly_supported", "unsupported", "unverifiable", "not_applicable"]},
           "confidence": {"enum": ["high", "medium", "low"]},
-          "lines": {"type": "string", "pattern": "^L?[0-9]+(-L?[0-9]+)?$"},
+          "resolved": {"type": "boolean"},
+          "lines": {"type": "string"},
           "evidence": {"type": "array", "items": {"type": "object"}},
           "notes": {"type": "string"}
         }
@@ -38,7 +55,7 @@
       "minItems": 3,
       "items": {
         "type": "object",
-        "required": ["method_id", "name", "phase", "when_to_use", "inputs", "steps", "decision_rules", "failure_modes", "claim_refs", "reuse_level"],
+        "required": ["method_id", "name", "phase", "when_to_use", "inputs", "steps", "decision_rules", "failure_modes", "claim_refs", "track", "precision", "contract"],
         "properties": {
           "method_id": {"type": "string", "pattern": "^M-[A-Z0-9][A-Z0-9-]{2,}$"},
           "name": {"type": "string", "minLength": 2},
@@ -49,18 +66,48 @@
           "decision_rules": {"type": "array", "minItems": 1, "items": {"type": "string"}},
           "failure_modes": {"type": "array", "items": {"type": "string"}},
           "claim_refs": {"type": "array", "minItems": 1, "items": {"type": "string"}},
-          "reuse_level": {"enum": ["R0", "R1_desensitized"]},
-          "lines": {"type": "string", "pattern": "^L?[0-9]+(-L?[0-9]+)?$"},
+          "track": {"enum": ["capability", "behavior"]},
+          "precision": {"enum": ["L1", "L2_experience_weight"]},
+          "contract": {"type": "object", "required": ["C", "pi", "T", "R"]},
+          "examples": {"type": "array", "items": {"type": "string"}},
+          "counterexamples": {"type": "array", "items": {"type": "string"}},
+          "feedback_requirement": {"type": "string"},
+          "validation": {"type": ["string", "array"]},
+          "recovery": {"type": ["string", "array"]},
+          "lines": {"type": "string"},
           "evidence": {"type": "array", "items": {"type": "object"}}
         }
       }
     },
-    "skill_files": {
-      "type": "object",
-      "minProperties": 1,
-      "additionalProperties": {"type": "string"},
-      "required": ["SKILL.md"]
+    "skill_files": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string"}, "required": ["SKILL.md"]},
+    "ab_eval": {"type": ["object", "null"]},
+    "independent_review": {
+      "type": ["object", "null"],
+      "properties": {
+        "reviewer": {"type": "string"},
+        "independent": {"const": true},
+        "not_participated_in_generation": {"const": true},
+        "rubric_avg": {"type": "number", "minimum": 4.0},
+        "tasks_total": {"type": "integer", "minimum": 10},
+        "wins": {"type": "integer", "minimum": 8},
+        "trigger_recall": {"type": "number", "minimum": 0.9},
+        "near_miss_fpr": {"type": "number", "maximum": 0.1},
+        "pass": {"const": true}
+      }
     },
-    "ab_eval": {"type": ["object", "null"]}
+    "usage_eval": {
+      "type": ["object", "null"],
+      "properties": {
+        "tasks_total": {"type": "integer", "minimum": 20},
+        "success_rate_new": {"type": "number"},
+        "success_rate_current": {"type": "number"},
+        "cost_reduction": {"type": "number"},
+        "critical_events": {"const": 0},
+        "same_task_set": {"const": true},
+        "randomized": {"const": true},
+        "evaluator": {"type": "string"},
+        "pass": {"const": true}
+      }
+    }
   }
 }

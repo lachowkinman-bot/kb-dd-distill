@@ -180,12 +180,18 @@ def cmd_finalize(args) -> int:
     risks_extra = load_json(run_dir / "review" / "known_risks.json", {"items": []}) or {"items": []}
     known_risks = list(risks_extra.get("items", [])) + known_risks
 
+    one_meta = load_json(run_dir / "one.json", {}) or {}
     packet = {
-        "schema_version": "1.0",
+        "schema_version": "2.0",
         "generated_at": now_iso(),
         "tool": {"name": "kb-dd-distill", "version": read_version()},
         "run_dir": str(run_dir),
-        "theme": load_json(run_dir / "registry" / "route_plan.json", {}).get("theme"),
+        "theme": one_meta.get("title") or load_json(run_dir / "registry" / "route_plan.json", {}).get("theme"),
+        "single_source": bool(one_meta.get("mode") == "single_source"),
+        "skill_version": one_meta.get("skill_version"),
+        "skill_mode": one_meta.get("skill_mode") or (one_meta.get("skill_mode") if one_meta else None),
+        "depth": one_meta.get("depth"),
+        "quality_label": one_meta.get("quality_label") or "self_eval",
         "environment": env_lock,
         "coverage": {
             "files_total": inv["files_total"], "bytes_total": inv["bytes_total"],
@@ -235,7 +241,8 @@ def cmd_finalize(args) -> int:
     dump_json(run_dir / "review" / "review_packet.json", packet)
 
     md = []
-    md += ["# 复核包（Review Packet）", "", f"- 生成时间：{packet['generated_at']}", f"- 工具：kb-dd-distill {read_version()}", f"- 主题：{packet['theme']}", f"- 自审结论：**{'PASS' if packet['pass'] else 'FAIL'}** — {packet['review_status']['label']}", ""]
+    extra = f" · 版本 {packet['skill_version']} · 模式 {packet['skill_mode']} · 深度 {packet['depth']} · 质量标签 `{packet['quality_label']}`" if packet.get("single_source") else ""
+    md += ["# 复核包（Review Packet）", "", f"- 生成时间：{packet['generated_at']}", f"- 工具：kb-dd-distill {read_version()}", f"- 主题：{packet['theme']}{extra}", f"- 自审结论：**{'PASS' if packet['pass'] else 'FAIL'}** — {packet['review_status']['label']}", ""]
     md += ["## 1. 覆盖与只读校验", "", f"- 库存文件 {inv['files_total']:,} 个 / {human_bytes(inv['bytes_total'])}；登记 {len(rows):,} 条；整库指纹 `{inv['inventory_digest']}`", f"- 源目录只读校验：{'通过（tree_lite_digest 未变）' if readonly_ok else '失败（源目录发生变化）'}", f"- 路由计数：`{json.dumps(packet['coverage']['routes'], ensure_ascii=False)}`", ""]
     md += ["## 2. 交付物摘要", "", "| 类型 | 名称 | SHA-256 |", "|---|---|---|"]
     for d in deliverables:

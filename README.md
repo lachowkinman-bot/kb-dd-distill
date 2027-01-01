@@ -6,7 +6,7 @@ English | [简体中文](README.zh-CN.md)
 
 `kb-dd-distill` turns a mixed local corpus — Markdown, PDF, EPUB, DOCX, reports, open-source repository zips and existing due-diligence outputs — into auditable deliverables: a read-only inventory, rights-aware triage, evidence-graded due-diligence reports, reuse cards, method atoms and a distilled Agent Skill that passes deterministic gates. It absorbs and rewrites the workflows of four earlier projects into one installable Agent Skill with zero third-party Python or Node packages.
 
-- **Version**: `1.1.0` (2026-12-26) — adds the single-source fast lane `kbdd one` for **one article or one book → one reusable Agent Skill** in both Agent-host mode (A) and CLI + OpenAI-compatible LLM mode (B); 26 offline evals
+- **Version**: `1.2.0-rc.1` (2027-01-01, release candidate) — Capability Card v2 (`C/π/T/R` contract + `L1/L2_experience_weight` precision), quality label ladder (`candidate → gates-only → self-evaluated → verified → usage-verified`), depth budgets, versioned history + rollback, untrusted-source/prompt-injection guard, secret/PII gate, 34 offline evals. **Stable v1.2.0 is gated on real-provider + independent-review acceptance; until then this is a release candidate (`engineering preview`), not a claim of verified semantic quality.**
 - **License**: Apache License 2.0 (`LICENSE`, `NOTICE.md`, upstream notices under `licenses/`)
 - **Skill entry**: `SKILL.md` (`name: kb-dd-distill`; compatible with Claude Code / Codex / OpenCode / Agent Skills style harnesses)
 - **Runtime**: Python 3.9+ standard library for the core; Node.js 18+ for PDF / EPUB / DOCX / ODT / HTML extraction. No `pip install` or `npm install` is required.
@@ -42,7 +42,7 @@ Task tiers: **T0** environment/selftest, **T1** deterministic inventory and tria
 
 ### Option A — download a release zip
 
-Download `kb-dd-distill-1.1.0.zip` from the Releases page (v1.1.0), unzip it, then:
+Download `kb-dd-distill-1.2.0-rc.1.zip` from the Releases page (v1.2.0-rc.1 pre-release), unzip it, then:
 
 ```bash
 python kb-dd-distill/install.py --target ~/.agents/skills
@@ -135,6 +135,15 @@ What `one auto` does:
 - A/B is not executed automatically in either mode. Unless `one_spec.json` carries a real `ab_eval`, the builder records `review/ab_eval.json` with `status=not_run` and an explicit disclosure; `eval` accepts `not_run` only for single-source runs (`one.json` mode `single_source`). No baseline/with-skill scores are fabricated.
 - Gates enforce JSON/shape, claim evidence locators, report structure, method-atom grounding and rights rules. They do not guarantee semantic excellence; run a real pilot and A/B before making effectiveness claims.
 
+### v1.2 contract, quality labels, budgets and security
+
+- **Capability Card v2**: a v2.0 `one_spec.json` requires a top-level `skill_contract` and per-method `contract` with non-empty `C` (applicability conditions), `π` (execution policy), `T` (termination conditions) and `R` (reusable interface). Every method atom declares `precision`: `L1` (exactly encodable rule/check) or `L2_experience_weight` (judgment/weight that needs `examples`/`counterexamples` and a `feedback_requirement`). L2-heavy sources (>50% atoms) must compile as `advisor`/`coach`/`expert`, not `operator`/`repo_operator`. Mode contracts: `coach` needs `teaching_contract` (diagnosis/practice/rubric/common_errors/fading); `expert` needs `behavior_contract` (interaction_rules/corrections) plus capability+behavior tracks; `repo_operator` needs `validation` + `recovery` per atom. Legacy v1 specs still build but are capped at `gates-only`.
+- **Distillability gate**: v2 requires ≥3 method atoms across ≥2 phases, ≥1 L1 atom or validation, decisive claim support ratio ≥0.70, and no unresolved `unsupported` claim. `one build` fails at the `contract` stage (repairable in `one auto`) when these or contract/precision rules are not met.
+- **Quality labels** (never fabricated): `candidate` (gates fail) → `gates-only` (legacy/quick or no A/B record) → `self-evaluated` (standard/deep + self_eval A/B ≥3 cases) → `verified` (A/B `completed` + valid `independent_review`: independent reviewer, rubric ≥4/5, 10 tasks with ≥8 wins, trigger recall ≥0.9, near-miss FPR ≤0.1) → `usage-verified` (valid `usage_eval`: ≥20 tasks, 0 critical events, +5pp success or flat success with ≥20% cost reduction, same task set, randomized). Labels are written to `one.json`, `skill_manifest.json` and the review packet.
+- **Depth budgets** (`--depth quick|standard|deep`, default standard): `quick` ≤25,000 source chars, ≤3 LLM calls, label capped at `gates-only`; `standard` ≤24 map segments (18,000 chars each), ≤30 calls, A/B can reach `self-evaluated`/`verified`; `deep` ≤48 segments, ≤80 calls, full verification + independent/usage records can reach `verified`/`usage-verified`. Overrides (`--max-calls`, `--max-segments`, `--direct-max-chars`, `--map-chunk-chars`) are logged; exceeding `--max-calls` stops cleanly with a budget error, never silently continues.
+- **Security / rights**: source content is wrapped in `<untrusted_source>` and system prompts state it is data, not instructions; skill files are scanned for API keys/tokens/phone/ID patterns; `--rights R0` requires `--license-note`; non-local `one auto` endpoints require explicit `--allow-external-send`; localhost/127.0.0.1 endpoints do not. Secret/PII gate errors never echo the matched value.
+- **Versioning & rollback**: `one build --bump-version patch|minor|major` (or `--feedback-file <jsonl>`) archives the previous zip/manifest under `skills/history/<name>/<version>.zip`, writes a new `skill_manifest.json` (version, spec hash, source hash, gates/label, changelog, feedback reference) and increments `VERSION`; `one rollback --run <run> --to <version>` restores the archived skill directory, zip and manifest and records `review/rollback.json`.
+
 The full spec and failure-handling guide is in `references/single-source-distillation.md` and `schemas/one_spec.schema.json`.
 
 ### CLI reference
@@ -149,8 +158,8 @@ The full spec and failure-handling guide is in `references/single-source-distill
 | `kbdd skill-check` | Lint / ground / rights gates for a source or theme Skill |
 | `kbdd eval` | Run bundled offline selftest and validate run-level gates + A/B record |
 | `kbdd finalize` | Build source→claim→method→skill graph, reconcile coverage, write review packet and handoff |
-| `kbdd one prepare` / `one build` / `one auto` | Single-source fast lane: one article or book → spec → gated, installable Skill zip (Agent host or optional LLM endpoint) |
-| `kbdd selftest [--full]` | Run the 26 bundled golden/fail contract tests offline |
+| `kbdd one prepare` / `one build` / `one auto` / `one rollback` | Single-source fast lane: one article or book → v2 Capability Card spec → gated, versioned, installable Skill zip (Agent host or optional LLM endpoint) |
+| `kbdd selftest [--full]` | Run the 34 bundled golden/fail contract tests offline |
 
 ## What the gates enforce
 
@@ -170,7 +179,7 @@ The full spec and failure-handling guide is in `references/single-source-distill
 - GPL/AGPL/no-license code may inform abstract methods only and is never copied into bundled code.
 - Desensitization constrains expression, does not change ownership and is not legal advice; users remain responsible for their jurisdiction before external distribution or commercial use.
 
-## Offline selftest (26 cases)
+## Offline selftest (34 cases)
 
 `python kbdd.py selftest --full --json` runs in a temporary directory on a synthetic demo corpus and never touches a real knowledge base or the network:
 
@@ -180,6 +189,7 @@ The full spec and failure-handling guide is in `references/single-source-distill
 - **T15–T17**: golden eval pass; finalize builds graph/review packet with read-only verification and matching package digest; pending A/B record is rejected.
 - **T18–T20**: `install.py` installs a clean copy, installed `doctor` works, and gates ignore a cloned repo's `.git/`; zero third-party imports (Python stdlib + Node builtins); no `__pycache__`/`.pyc` in the source package.
 - **T21–T26 (single-source lane)**: Agent-mode `one prepare` → `one_spec.json` → `one build` passes all gates and creates a zip; `one auto` against a local mock OpenAI-compatible endpoint (single call, Authorization/model asserted, key never written); R1 verbatim overlap in a generated Skill is rejected; long source forced through map-reduce (2 map segments + 1 final call); unsupported input type and missing API key fail cleanly; a failing first spec triggers one LLM repair attempt and passes. The mock endpoint listens on `127.0.0.1` only; selftest never calls an external network.
+- **T27–T34 (v1.2 contracts & security)**: missing `contract.pi` rejected before packaging; fake `sk-` token rejected by secret gate without echoing the token; legacy v1 spec still builds but is capped at `gates-only`; `depth=quick` caps a self-eval spec at `gates-only`, external endpoints require `--allow-external-send`, and `--rights R0` requires `--license-note`; version bump archives history + feedback and `one rollback` restores the old zip/manifest; `independent_review` + `usage_eval` yields `usage-verified`; `--max-calls 1` stops map-reduce budget cleanly; prompt guard delimits untrusted source and injected text never reaches the generated skill.
 
 ## Repository layout
 

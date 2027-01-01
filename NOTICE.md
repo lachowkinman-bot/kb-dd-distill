@@ -23,6 +23,22 @@ Copyright 2026 kb-dd-distill contributors
 
 除 `lib/extract-text.mjs` 外，`kbdd/`、`install.py`、`schemas/`、`references/`、`assets/`、`evals/` 与 `examples/` 为本作品新写。非作者本人分发、改编或商用本作品时，须保留本 NOTICE、`LICENSE` 及上述上游署名与链接，不得移除或改写署名信息。
 
+## v1.2 设计与协议来源（择优吸收，不整体 vendoring）
+
+以下项目用于 v1.2 的设计/算法语义吸收（标准库重写，未复制其源文件；其余项目仅作方法论参考）：
+
+- **Cangjie-Skill** by kangarooking — https://github.com/kangarooking/cangjie-skill — MIT；Capability Bundle / capability schema 字段语义、输出/触发评测算法语义。
+- **sybil-solutions/skill-distill** by Sybil Solutions — https://github.com/sybil-solutions/skill-distill — MIT；教师–学生 acceptance/checks 协议。
+- **Nuwa-Skill** by alchaincyf — https://github.com/alchaincyf/nuwa-skill — MIT；独立保真评分卡、封存题与结构检查思路。
+- **COLLEAGUE.SKILL / Distilly** by titanwings — https://github.com/titanwings/colleague-skill — MIT；版本归档/回滚与能力+行为双轨字段思路。
+- **Teacher-to-Skills** by JuneYaooo — https://github.com/JuneYaooo/teacher-to-skills — Apache-2.0；mastery/graduation 政策。
+- **xskill** by SkillNerds — https://github.com/SkillNerds/xskill — MIT；轨迹原子与反馈晋级思路。
+- **AREX-Skill** by VectorSpaceLab — https://github.com/VectorSpaceLab/AREX-Skill — Apache-2.0；repo capability 结构与能力族索引。
+- **SkillAlchemy** by agentsope — https://github.com/agentsope/SkillAlchemy — MIT；quick/standard/deep 深度分层思路。
+- **skill-distillation（SkillHub 方法论）** — `(C, π, T, R)` 契约与 L1/L2 可蒸馏精度；**pydstl**（未检出 LICENSE，仅借 API 设计）；**skillrl**（仅参考，不作依赖）。
+
+这些项目的版权归各自作者所有；本条登记用于署名与溯源，不代表其作者为本作品背书。如后续直接适配任何上游代码文件，将同时保留对应 LICENSE 全文与文件头声明。
+
 ## 内容边界
 
 - 本包不包含任何上游长文、电子书正文、真实剪藏、图片或受限摘录；`examples/demo-corpus/` 与 `evals/fixtures/` 均为合成夹具。

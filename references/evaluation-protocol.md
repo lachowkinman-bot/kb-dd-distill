@@ -21,6 +21,7 @@
 覆盖：
 - T01 doctor 契约；T02 inventory 计数/归档/去重/排除/只读；T03 triage 路由/权利/重复规范化；T04 文档抽取 + 仓库静态画像；T05–T08 dd-check 黄金通过及三类 fail（无证据、证据不解析、缺段）；T09–T14 skill-check 黄金通过、lint fail、R1 重合 fail、超长引文 fail、二进制泄漏 fail、源码包通过；T15–T17 eval 黄金通过、pending A/B 被拒；T16 finalize 图谱/复核包/只读校验与包摘要一致；T18 install.py 安装干净副本、安装后 doctor 可用且忽略克隆仓库 `.git/`；T19 零第三方依赖；T20 包卫生（无 `__pycache__`/`.pyc`）。
 - 单源快速通道（T21–T26）：T21 模式 A `one prepare` → Agent 风格 `one_spec.json` → `one build` 全闸门与 zip；T22 模式 B `one auto` 直连本地 mock OpenAI-compatible 端点（单次调用，检查 Authorization/model/不泄漏 key）；T23 R1 逐字重合的 Skill 在 `one build` 被 rights 拦截；T24 长文强制进入 map-reduce（2 个 map 段 + 1 次 final）并通过；T25 不支持的文件类型与缺失 API key 干净报错；T26 首次规格闸门失败触发一次 LLM 修复并最终通过。selftest 自身不访问外部网络，mock 端点只监听 `127.0.0.1` 随机端口。
+- v1.2 契约与安全（T27–T34）：T27 缺失 `contract.pi` 被 contract 闸门拦截；T28 假 `sk-` token 被 secret/PII 闸门拦截且不回显；T29 legacy v1 规格通过但封顶 `gates-only`；T30 quick 深度封顶 `gates-only`、外发端点需 `--allow-external-send`、R0 需 `--license-note`；T31 `--bump-version`+反馈归档历史、`rollback` 恢复旧 zip/manifest 与摘要；T32 合法 `independent_review`+`usage_eval` 达 `usage-verified`；T33 `--max-calls 1` 阻止继续 map 调用；T34 不可信来源被标签隔离且注入文本不进 Skill。共 34 项。
 
 判定：全部用例 PASS 才返回 0；JSON 输出含 `summary.total/pass/fail` 与逐例 `cases`。
 
@@ -39,7 +40,8 @@
 - triage 分级/路由/权利旗标与 pilot 解析结果；
 - dd/skill/eval gates 的通过/失败与错误类型；
 - 交付目录结构、方法 ID 映射、图谱边关系、复核包中的摘要与命令；
-- selftest 26 个用例的通过状态（其中 T22/T24/T26 的 LLM 端点由本地 mock 服务替代，不依赖外部网络或真实 key）。
+- selftest 34 个用例的通过状态（其中 T22/T24/T26 的 LLM 端点由本地 mock 服务替代，不依赖外部网络或真实 key）。
+- 质量标签阶梯：`candidate → gates-only → self-evaluated → verified → usage-verified`；v1.2.0 正式稳定版还必须完成 `review/acceptance_protocol.md` 的真实端点 + 独立评审/人工抽检，否则只能发布 `-rc` / engineering preview。
 
 不承诺逐字复现：Agent 生成的报告文字、方法原子措辞与主题 Skill 正文。质量由四道闸门与 golden/fail 用例约束。
 

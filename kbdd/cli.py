@@ -14,7 +14,7 @@ from .ddcheck import cmd_dd_check
 from .skillcheck import cmd_skill_check
 from .evalcmd import cmd_eval
 from .finalize import cmd_finalize
-from .one import cmd_one_prepare, cmd_one_build, cmd_one_auto
+from .one import cmd_one_prepare, cmd_one_build, cmd_one_auto, cmd_one_rollback
 
 
 def build_parser():
@@ -78,8 +78,9 @@ def build_parser():
         sp.add_argument("--title")
         sp.add_argument("--description", help="skill description fallback if SKILL.md has no frontmatter")
         sp.add_argument("--rights", choices=["R0", "R1"], default="R1", help="R1 (default): copyrighted/unknown, forced L2 desensitization; R0: open/original")
-        sp.add_argument("--license-note", help="basis for the rights level")
-        sp.add_argument("--skip-eval-selftest", action="store_true", help="skip the bundled 24-case selftest inside build's eval gate")
+        sp.add_argument("--license-note", help="basis for the rights level (required for --rights R0)")
+        sp.add_argument("--depth", choices=["quick", "standard", "deep"], default="standard", help="verification budget/label tier (default: standard)")
+        sp.add_argument("--skip-eval-selftest", action="store_true", help="skip the bundled selftest inside build's eval gate")
         sp.add_argument("--json", action="store_true")
 
     sp = one_sub.add_parser("prepare", help="Agent mode step 1: prepare run dir, extract source and write distill pack + spec template")
@@ -88,9 +89,17 @@ def build_parser():
 
     sp = one_sub.add_parser("build", help="Agent mode step 2: build Skill from one_spec.json, run all gates, package zip")
     sp.add_argument("--run", required=True)
+    sp.add_argument("--bump-version", choices=["patch", "minor", "major"], help="archive current version to skills/history and bump skill version")
+    sp.add_argument("--feedback-file", help="JSONL feedback file copied to review/feedback.jsonl; implies patch bump when a prior version exists")
     sp.add_argument("--skip-eval-selftest", action="store_true")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_one_build)
+
+    sp = one_sub.add_parser("rollback", help="restore a previous version archived under skills/history/<name>/")
+    sp.add_argument("--run", required=True)
+    sp.add_argument("--to", required=True, help="version to restore, e.g. 1.0.0")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_one_rollback)
 
     sp = one_sub.add_parser("auto", help="CLI-only mode: prepare + call an OpenAI-compatible LLM endpoint + build")
     _add_source_args(sp)
@@ -101,9 +110,11 @@ def build_parser():
     sp.add_argument("--max-tokens", type=int, default=None)
     sp.add_argument("--max-retries", type=int, default=2, help="retries for HTTP/JSON errors per LLM call")
     sp.add_argument("--repair-attempts", type=int, default=1, help="extra LLM repair attempts if deterministic gates fail")
-    sp.add_argument("--direct-max-chars", type=int, default=45000, help="sources up to this size use single-shot LLM call")
-    sp.add_argument("--map-chunk-chars", type=int, default=18000, help="segment size for map-reduce on long books")
-    sp.add_argument("--max-segments", type=int, default=24, help="max map segments; longer books are rejected rather than truncated")
+    sp.add_argument("--direct-max-chars", type=int, default=None, help="override depth default for single-shot LLM call")
+    sp.add_argument("--map-chunk-chars", type=int, default=None, help="override depth default segment size for map-reduce")
+    sp.add_argument("--max-segments", type=int, default=None, help="override depth default max map segments; longer books are rejected rather than truncated")
+    sp.add_argument("--max-calls", type=int, default=None, help="hard LLM call budget for this run (depth defaults: quick=3, standard=30, deep=80)")
+    sp.add_argument("--allow-external-send", action="store_true", help="required before sending source segments to a non-local endpoint")
     sp.add_argument("--language", default="zh", help="prose language for generated claims/skill content")
     sp.set_defaults(func=cmd_one_auto)
 

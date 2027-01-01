@@ -1,8 +1,16 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "name": "one-demo-skill",
+  "version": "1.0.0",
   "description": "Evidence-first single-source demo skill: inventory sources before reading, attach locatable evidence to every conclusion, and stop to record unverified items when evidence is missing. Use when a compact evidence discipline checklist is needed.",
   "summary": "A synthetic short guide distilled into a minimal evidence-first Skill. It is a selftest fixture, not a real domain method.",
+  "skill_mode": "operator",
+  "skill_contract": {
+    "C": ["When a task needs strict evidence discipline over a small source set."],
+    "pi": ["Inventory sources first.", "Attach a locator to every decisive conclusion.", "Stop and log unverified claims when no locator exists."],
+    "T": ["Stop when the source manifest is missing or a decisive claim has no locator."],
+    "R": ["Input: source manifest and claims. Output: evidence-linked checklist plus open-items list."]
+  },
   "source_level": "GREEN",
   "reuse_boundary": "ADAPT",
   "content_type": "A",
@@ -15,13 +23,15 @@
     {"claim_id": "C-ONE-003", "claim": "该合成指南在真实组织中的执行效果未知。", "claim_type": "value", "verdict": "unverifiable", "confidence": "low", "lines": "", "notes": "原文没有实证数据，本样例不编造证据。"}
   ],
   "method_atoms": [
-    {"method_id": "M-ONE-001", "name": "Inventory before reading", "phase": "Intake", "when_to_use": "Before interpreting any unfamiliar corpus or document set", "inputs": ["source corpus", "inventory manifest"], "steps": ["List sources and freeze a manifest before reading content.", "Record scope and gaps before drawing conclusions."], "decision_rules": ["If the inventory is missing, stop and build it first."], "failure_modes": ["Reading a few excerpts and extrapolating coverage."], "claim_refs": ["C-ONE-001"], "reuse_level": "R1_desensitized", "lines": "4-5"},
-    {"method_id": "M-ONE-002", "name": "Locatable evidence per conclusion", "phase": "Evidence", "when_to_use": "When writing a report, checklist or decision recommendation", "inputs": ["claims", "locators"], "steps": ["Write each conclusion as a checkable sentence.", "Attach a file/line locator or mark it unverifiable."], "decision_rules": ["A decisive verdict without a locator is rejected."], "failure_modes": ["Citing a source name without a locator."], "claim_refs": ["C-ONE-002"], "reuse_level": "R1_desensitized", "lines": "10-11"},
-    {"method_id": "M-ONE-003", "name": "Stop and log unverified items", "phase": "Evidence", "when_to_use": "When a claim cannot be verified from the available source", "inputs": ["candidate claim", "missing evidence"], "steps": ["Downgrade the claim to unverifiable.", "Record what evidence is missing in the open-items list."], "decision_rules": ["Never fill an evidence gap with confident wording."], "failure_modes": ["Turning an unsupported claim into a supported one."], "claim_refs": ["C-ONE-002", "C-ONE-003"], "reuse_level": "R1_desensitized", "lines": "10-11"}
+    {"method_id": "M-ONE-001", "name": "Inventory before reading", "phase": "Intake", "when_to_use": "Before interpreting any unfamiliar corpus or document set", "inputs": ["source corpus", "inventory manifest"], "steps": ["List sources and freeze a manifest before reading content.", "Record scope and gaps before drawing conclusions."], "decision_rules": ["If the inventory is missing, stop and build it first."], "failure_modes": ["Reading a few excerpts and extrapolating coverage."], "claim_refs": ["C-ONE-001"], "track": "capability", "precision": "L1", "contract": {"C": ["At the start of an evidence task"], "pi": ["Inventory then read"], "T": ["Stop if manifest is missing"], "R": ["Input corpus; output manifest"]}, "reuse_level": "R1_desensitized", "lines": "4-5"},
+    {"method_id": "M-ONE-002", "name": "Locatable evidence per conclusion", "phase": "Evidence", "when_to_use": "When writing a report, checklist or decision recommendation", "inputs": ["claims", "locators"], "steps": ["Write each conclusion as a checkable sentence.", "Attach a file/line locator or mark it unverifiable."], "decision_rules": ["A decisive verdict without a locator is rejected."], "failure_modes": ["Citing a source name without a locator."], "claim_refs": ["C-ONE-002"], "track": "capability", "precision": "L1", "contract": {"C": ["For every decisive conclusion"], "pi": ["Claim then locator then verdict"], "T": ["No locator means unverifiable"], "R": ["Output evidence-linked checklist"]}, "reuse_level": "R1_desensitized", "lines": "10-11"},
+    {"method_id": "M-ONE-003", "name": "Judgment call on thin evidence", "phase": "Evidence", "when_to_use": "When evidence is incomplete and a judgment about confidence is required", "inputs": ["candidate claim", "missing evidence"], "steps": ["Downgrade unsupported confidence.", "Ask for the missing locator before acting."], "decision_rules": ["Prefer abstaining over confident guessing."], "failure_modes": ["Filling an evidence gap with confident wording."], "claim_refs": ["C-ONE-002", "C-ONE-003"], "track": "capability", "precision": "L2_experience_weight", "contract": {"C": ["When evidence is thin or ambiguous"], "pi": ["Weigh missing evidence against task risk"], "T": ["Stop and request locator or human review"], "R": ["Open-items log"]}, "examples": ["In a low-risk note, list the item as unverified and continue; in a decision memo, stop and request the source."], "counterexamples": ["Marking a claim as certain just because the narrative sounds plausible."], "feedback_requirement": "Calibrate thresholds using real reviewer feedback on false-confidence and false-alarm rates.", "reuse_level": "R1_desensitized", "lines": "10-11"}
   ],
   "skill_files": {
-    "SKILL.md": "# One Demo Skill\n\nUse this compact checklist when a task needs strict evidence discipline.\n\n## Workflow\n\n1. Inventory the material before reading content (M-ONE-001).\n2. Attach a locatable line reference to every decisive conclusion (M-ONE-002).\n3. If no locator exists, stop, mark the claim unverifiable, and log what is missing (M-ONE-003).\n\nSee [the playbook](references/playbook.md) for the short rules.\n\n## Stop conditions\n\n- The source manifest is missing.\n- A decisive claim has no locatable evidence.\n",
-    "references/playbook.md": "# Playbook\n\n- **M-ONE-001**: list sources and freeze the manifest before interpreting content.\n- **M-ONE-002**: every decisive claim needs a file and line locator.\n- **M-ONE-003**: when the locator is missing, record the claim as unverified and list the missing evidence.\n"
+    "SKILL.md": "# One Demo Skill\n\nUse this compact checklist when a task needs strict evidence discipline.\n\n## Applicability Conditions\n\nUse before making claims over a small source set (M-ONE-001).\n\n## Execution Policy\n\n1. Inventory the material before reading content (M-ONE-001).\n2. Attach a locatable line reference to every decisive conclusion (M-ONE-002).\n3. If no locator exists, stop, mark the claim unverifiable, and log what is missing (M-ONE-003).\n\nSee [the playbook](references/playbook.md) for the short rules.\n\n## Termination Conditions\n\n- The source manifest is missing.\n- A decisive claim has no locatable evidence.\n\n## Interface\n\nInput: source snapshot and claims. Output: evidence-linked checklist and open-items list.\n",
+    "references/playbook.md": "# Playbook\n\n- **M-ONE-001** (L1): list sources and freeze the manifest before interpreting content.\n- **M-ONE-002** (L1): every decisive claim needs a file and line locator.\n- **M-ONE-003** (L2 experience weight): when the locator is missing, record the claim as unverified and list the missing evidence; calibrate confidence with real reviewer feedback.\n"
   },
-  "ab_eval": null
+  "ab_eval": null,
+  "independent_review": null,
+  "usage_eval": null
 }

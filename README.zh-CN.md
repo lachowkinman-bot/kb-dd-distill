@@ -6,7 +6,7 @@
 
 `kb-dd-distill` 把混合本地语料——Markdown、PDF、EPUB、DOCX、报告、开源仓库 zip 与已有尽调成果——编译成可审计交付：只读盘点、权利分级路由、证据型深审报告、复用卡、方法论原子，以及通过确定性闸门的主题 Agent Skill。它把四个既有 Apache-2.0 项目的工作流吸收重写为一个可安装技能，且不依赖任何第三方 Python 或 Node 包。
 
-- **版本**：`1.1.0`（2026-12-26）—— 新增单源快速通道 `kbdd one`：**一篇文章或一本书 → 一个可复用 Agent Skill**，同时支持 Agent 宿主模式（A）与纯 CLI + OpenAI-compatible LLM 模式（B）；离线自检 26 项
+- **版本**：`1.2.0-rc.1`（2027-01-01，release candidate）—— Capability Card v2（`C/π/T/R` 契约 + `L1/L2_experience_weight` 精度）、质量标签阶梯（`candidate → gates-only → self-evaluated → verified → usage-verified`）、深度预算、版本历史与回滚、不可信来源/提示注入防护、密钥/PII 闸门、34 项离线自检。**正式 v1.2.0 需通过真实模型端点 + 独立评审验收；当前为候选版（engineering preview），不声称语义质量已验证。**
 - **许可证**：Apache License 2.0（见 `LICENSE`、`NOTICE.md`，四个上游 NOTICE 全文在 `licenses/`）
 - **技能入口**：`SKILL.md`（`name: kb-dd-distill`；兼容 Claude Code / Codex / OpenCode / Agent Skills 风格宿主）
 - **运行时**：核心用 Python 3.9+ 标准库；PDF/EPUB/DOCX/ODT/HTML 抽取用 Node.js 18+（只使用 Node 内建模块）。无需 `pip install` 或 `npm install`。
@@ -42,7 +42,7 @@ S0 doctor / selftest --full
 
 ### 方式 A：下载 Release 源码包（推荐）
 
-从 Releases 下载 `kb-dd-distill-1.1.0.zip`（v1.1.0）并解压，然后执行：
+从 Releases 下载 `kb-dd-distill-1.2.0-rc.1.zip`（v1.2.0-rc.1 pre-release）并解压，然后执行：
 
 ```bash
 python kb-dd-distill/install.py --target ~/.agents/skills
@@ -134,6 +134,15 @@ python kbdd.py one auto article.md --name my-article-skill --run ./runs/my-artic
 - 两种模式都不会自动执行真实 A/B；除非 `one_spec.json` 自带真实 `ab_eval`，否则构建器写入 `status=not_run` 与明确披露，不伪造基线/实验分数；`eval` 仅对 `one.json` 为 `single_source` 的运行接受 `not_run`。
 - 闸门保证 JSON/结构、证据定位、报告 7 段、方法论 grounding 与权利边界，不保证语义层面的必然高质量；对外声称效果前仍需真实试点与 A/B。
 
+### v1.2 契约、质量标签、预算与安全
+
+- **Capability Card v2**：v2.0 `one_spec.json` 要求顶层与每个 method atom 的 `contract` 含非空 `C`（适用条件）、`π`（执行策略）、`T`（终止条件）、`R`（可复用接口）。每个原子声明 `precision`：`L1`（可精确编码的规则/检查）或 `L2_experience_weight`（需 `examples`/`counterexamples` 与 `feedback_requirement` 的效用判断）。L2 占比 >50% 时只能编译为 `advisor`/`coach`/`expert`。模式契约：`coach` 需 `teaching_contract`（diagnosis/practice/rubric/common_errors/fading）；`expert` 需 `behavior_contract`（interaction_rules/corrections）且同时具备 capability+behavior 轨道；`repo_operator` 每个原子需 `validation`+`recovery`。旧 v1 规格仍可构建但最高只能 `gates-only`。
+- **可蒸馏性闸门**：v2 需 ≥3 个 method atoms、覆盖 ≥2 个 phase、≥1 个 L1 原子或 validation、决定性断言支持率 ≥0.70、无未解决 `unsupported`；不满足时 `one build` 在 `contract` 阶段失败（`one auto` 可触发一次修复）。
+- **质量标签**（不可伪造）：`candidate`（闸门失败）→ `gates-only`（legacy/quick 或无 A/B 记录）→ `self-evaluated`（standard/deep + `self_eval` A/B ≥3 例）→ `verified`（A/B `completed` + 合法 `independent_review`：独立评审、rubric ≥4/5、10 任务 ≥8 胜、trigger recall ≥0.9、near-miss FPR ≤0.1）→ `usage-verified`（合法 `usage_eval`：≥20 任务、0 critical、成功率 +5pp 或持平且成本降 ≥20%、同任务集、随机交替）。标签写入 `one.json`、`skill_manifest.json` 与复核包。
+- **深度预算**（`--depth quick|standard|deep`，默认 standard）：`quick` 源 ≤25,000 字符、≤3 次 LLM 调用、最高 `gates-only`；`standard` ≤24 段（每段 18,000 字符）、≤30 次调用，可到 `self-evaluated`/`verified`；`deep` ≤48 段、≤80 次调用，完整验证 + 独立/使用记录可到 `verified`/`usage-verified`。`--max-calls` 等覆盖会记录；超出预算即停止并报错，不静默继续。
+- **安全与权利**：来源正文包在 `<untrusted_source>` 标签内，系统提示明确其为数据不是指令；Skill 文件扫描 API key/token/手机号/身份证模式（命中即失败且不回显匹配值）；`--rights R0` 必须提供 `--license-note`（SPDX/许可 URL/原创声明）；非本地 `one auto` 端点必须显式 `--allow-external-send`，本地 127.0.0.1/localhost 不需要。
+- **版本与回滚**：`one build --bump-version patch|minor|major`（或 `--feedback-file <jsonl>`）把旧版 zip/manifest 归档到 `skills/history/<name>/<version>.zip`，生成新 `skill_manifest.json`（版本、spec hash、源 hash、闸门/标签、changelog、feedback 引用）并递增 `VERSION`；`one rollback --run <run> --to <version>` 恢复历史 Skill 目录、zip 与 manifest 并写 `review/rollback.json`。
+
 完整规格、字段与失败处理见 `references/single-source-distillation.md` 与 `schemas/one_spec.schema.json`。
 
 ### CLI 子命令
@@ -148,8 +157,8 @@ python kbdd.py one auto article.md --name my-article-skill --run ./runs/my-artic
 | `kbdd skill-check` | 源码/主题 Skill 的 lint / ground / rights 闸门 |
 | `kbdd eval` | 运行离线自检并验证运行级闸门与 A/B 记录 |
 | `kbdd finalize` | 生成图谱、覆盖度对账、复核包与交接 |
-| `kbdd one prepare` / `one build` / `one auto` | 单源快速通道：一篇文章/一本书 → 规格 → 过闸门的可安装 Skill zip（Agent 宿主或可选 LLM 端点） |
-| `kbdd selftest [--full]` | 运行 26 个离线 golden/fail 契约自检 |
+| `kbdd one prepare` / `one build` / `one auto` / `one rollback` | 单源快速通道：一篇文章/一本书 → v2 Capability Card 规格 → 带版本与回滚的过闸门 Skill zip（Agent 宿主或可选 LLM 端点） |
+| `kbdd selftest [--full]` | 运行 34 个离线 golden/fail 契约自检 |
 
 ## 闸门约束
 
@@ -169,7 +178,7 @@ python kbdd.py one auto article.md --name my-article-skill --run ./runs/my-artic
 - GPL/AGPL/无许可代码只可借鉴抽象方法，不并入代码。
 - 脱敏只约束表达层，不改变权属，也不构成法律许可或法律意见；对外分发或商用前请按实际法域复核。
 
-## 离线自检（26 项）
+## 离线自检（34 项）
 
 `python kbdd.py selftest --full --json` 在临时目录的合成语料上运行，不访问真实知识库、不联网：
 
@@ -179,6 +188,7 @@ python kbdd.py one auto article.md --name my-article-skill --run ./runs/my-artic
 - **T15–T17**：eval 黄金通过；finalize 生成图谱/复核包并验证只读与包摘要一致；pending A/B 记录被拒。
 - **T18–T20**：`install.py` 安装干净副本、安装后 doctor 可用且闸门忽略克隆仓库的 `.git/`；零第三方依赖（Python 标准库 + Node 内建模块）；源码包无 `__pycache__`/`.pyc`。
 - **T21–T26（单源快速通道）**：T21 模式 A `one prepare` → `one_spec.json` → `one build` 全闸门与 zip；T22 模式 B `one auto` 连接本地 mock OpenAI-compatible 端点（单次调用，断言 Authorization/model 且 key 不写入产物）；T23 生成 Skill 与 R1 原文逐字重合被 rights 拦截；T24 长文强制 map-reduce（2 段 map + 1 次 final）通过；T25 不支持的文件类型与缺失 API key 干净报错；T26 首次规格闸门失败触发一次 LLM 修复并最终通过。mock 端点仅监听 `127.0.0.1`，selftest 不访问外网。
+- **T27–T34（v1.2 契约与安全）**：T27 缺 `contract.pi` 在打包前被拒；T28 假 `sk-` token 被密钥闸门拦截且不回显；T29 legacy v1 规格仍可构建但最高 `gates-only`；T30 `depth=quick` 将自评规格压回 `gates-only`、外发端点需 `--allow-external-send`、`--rights R0` 需 `--license-note`；T31 `--bump-version`+反馈归档历史、`one rollback` 恢复旧 zip/manifest；T32 独立评审+使用记录达到 `usage-verified`；T33 `--max-calls 1` 在 map-reduce 中干净停止；T34 不可信来源被标签隔离且注入文本不进入生成 Skill。
 
 ## 仓库结构
 

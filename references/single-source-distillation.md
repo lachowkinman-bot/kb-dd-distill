@@ -101,6 +101,16 @@ python kbdd.py one auto <FILE> --name <skill-name> --run <NEW_RUN> \
 
 LLM 输出仍需过相同闸门：JSON 解析失败会重试；行号越界、证据缺失、R1 重合、缺 method_id 引用等会被确定性闸门拦住，并由 `--repair-attempts` 尝试修复。模型质量差异会影响语义深度，闸门只保证结构、证据定位与权利边界，不保证“必然高质量”。
 
+## v1.2：Capability Card v2、质量标签与版本演化
+
+- **v2 规格**（`schema_version: "2.0"`）要求顶层 `skill_contract{C,pi,T,R}` 与每个 method atom 的 `contract{C,pi,T,R}`、`precision: L1 | L2_experience_weight`、`track: capability | behavior`。L2 原子必须带 `examples`/`counterexamples` 与 `feedback_requirement`；L2 占比 >50% 时 `skill_mode` 只能是 `advisor/coach/expert`。其他模式：`coach` 需 `teaching_contract`、`expert` 需 `behavior_contract`、`repo_operator` 每个原子需 `validation`+`recovery`。旧 v1 规格兼容但最高 `gates-only`。
+- **可蒸馏性**：≥3 个有证据原子、≥2 个 phase、≥1 个 L1 或 validation、决定性断言支持率 ≥0.70、无未解决 `unsupported`。`one build` 在 `contract` 阶段拒绝不合格规格；`one auto` 可把错误交给 LLM 修复一次。
+- **质量阶梯**：`candidate → gates-only → self-evaluated → verified → usage-verified`。`verified` 需要 `ab_eval.status=completed` + 合法 `independent_review`（独立、未参与生成、rubric ≥4/5、10 任务 ≥8 胜、trigger recall ≥0.9、near-miss ≤0.1）；`usage-verified` 需合法 `usage_eval`（≥20 任务、0 critical、+5pp 或持平且成本降 ≥20%、同任务集、随机交替）。标签写入 `one.json`、`skill_manifest.json` 与复核包；不伪造。
+- **深度预算**：`--depth quick` 源 ≤25k 字符、≤3 次调用、最高 `gates-only`；`standard` ≤24 段/30 次调用；`deep` ≤48 段/80 次调用。可用 `--max-calls` 等覆盖并记录；超出预算立即停止并报错。
+- **安全**：来源被 `<untrusted_source>` 包裹，提示明确“不是指令”；Skill 文件 secret/PII 模式命中即失败且不回显；`--rights R0` 必须 `--license-note`；非本地 `one auto` 端点必须 `--allow-external-send`。
+- **版本与回滚**：`one build --bump-version patch|minor|major [--feedback-file <jsonl>]` 归档旧版到 `skills/history/<name>/<version>.zip` 并生成新 `skill_manifest.json`/`VERSION`/changelog；`one rollback --run <run> --to <version>` 恢复旧 Skill 目录、zip 与 manifest，写 `review/rollback.json`。
+- **评测**：`selftest --full` 34 项；T27–T34 覆盖 contract、secret、legacy、depth/rights、版本回滚、质量阶梯、调用预算、注入防护。真实端点 acceptance 仍按 `review/acceptance_protocol.md` 单独执行，rc 阶段不得写“稳定/verified”。
+
 ## 两个模式的共同边界
 
 - **单源结论范围有限**：只有一个来源，无法交叉验证外部事实；`source_level` 一般为 `YELLOW`/`GREEN`（仅当来源明确、抽取可靠、无外部声明时考虑 GREEN），外部采用效果、真实活跃度等列为未决项。

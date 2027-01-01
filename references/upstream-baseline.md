@@ -16,8 +16,9 @@
 - 权利分级（R0/R1/R2）与 L2 版权脱敏闸门：引用预算、CJK 20 字 / 英文 12 词重合检测、白名单、包卫生。
 - 仓库静态画像：许可/README/清单/安装钩子/静态信号/外部域名/文件结构，不执行代码。
 - 方法原子 → 主题 Skill → 外部 grounding → 图谱 → 复核包的完整契约。
-- 离线 `selftest` 26 个用例与合成 demo 语料；目标机安装验证。
-- 单源快速通道 `kbdd one`（`prepare` / `build` / `auto`）：一篇文章或一本书 → 一个可安装 Skill；模式 A（Agent 宿主）与模式 B（可选 OpenAI-compatible LLM 端点、长书 map-reduce、失败修复、A/B `not_run` 如实披露）。
+- 离线 `selftest` 34 个用例与合成 demo 语料；目标机安装验证。
+- 单源快速通道 `kbdd one`（`prepare` / `build` / `auto` / `rollback`）：一篇文章或一本书 → 一个可安装、可版本化的 Skill；模式 A（Agent 宿主）与模式 B（可选 OpenAI-compatible LLM 端点、长书 map-reduce、失败修复、A/B `not_run` 如实披露）。
+- v1.2 设计吸收（按“优中选优”原则择优，不整体搬运代码）：Cangjie-Skill（MIT，13,962★）的 Capability Bundle / capability schema 字段语义与 `run_output_evals.py` / `run_trigger_evals.py` 断言/触发算法（标准库重写）；sybil-solutions/skill-distill（MIT，1,670★）的教师–学生 acceptance/checks 协议；Nuwa-Skill（MIT，41,281★）的独立保真评分卡/封存题与 quality_check 结构检查思路；COLLEAGUE.SKILL（MIT，27,429★，LICENSE 已核对）的版本归档/回滚与双轨思路；Teacher-to-Skills（Apache-2.0，504★）的 mastery/graduation 政策；xskill（MIT，133★）的轨迹原子/反馈晋级；AREX-Skill（Apache-2.0，362★）的 repo capability 结构；SkillAlchemy（MIT，535★）的 quick/standard/deep；skill-distillation 方法论的 `(C,π,T,R)` 与 L1/L2。pydstl 未检出 LICENSE 且依赖 pydantic-ai/sqlite-vec/sentence-transformers/Python≥3.12，只借 `add_evidence()`/`distill()` API 设计，不取代码/依赖；skillrl 仅参考。所有直接适配/吸收均登记于 `NOTICE.md` 与本节，新增实现用 Python 标准库。
 
 ## 明确未照搬
 

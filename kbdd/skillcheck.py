@@ -14,6 +14,7 @@ from .common import (
     dump_json, ensure_utf8_stdout, load_json, now_iso, read_jsonl, sha256_file,
 )
 from .ddcheck import cjk_count, en_word_count, quote_over_limit, validate_evidence
+from . import contracts
 
 ALLOWED_EXT = {".md", ".json", ".jsonl", ".yaml", ".yml", ".py", ".mjs", ".js", ".cjs", ".txt", ".sh", ".cmd", ".ps1", ".html", ".htm", ".csv", ".toml", ".in", ".cfg", ".gitignore", ""}
 BINARY_EXT = {".pdf", ".epub", ".mobi", ".azw3", ".docx", ".pptx", ".exe", ".dmg", ".apk", ".msi", ".mp4", ".mov", ".jpg", ".jpeg", ".png", ".gif", ".webp", ".woff", ".woff2", ".ttf", ".otf", ".ico", ".pyc", ".pyo"}
@@ -165,8 +166,8 @@ def _scan_quotes_and_overlap(skill_dir: Path, r1_idx, r1_dir: Path | None):
 def check_skill(skill_dir: Path, run_dir: Path | None = None, profile: str = "auto", r1_dir: Path | None = None):
     skill_dir = skill_dir.resolve()
     run_dir = run_dir.resolve() if run_dir else None
-    errors_by_gate = {"lint": [], "ground": [], "rights": []}
-    warnings_by_gate = {"lint": [], "ground": [], "rights": []}
+    errors_by_gate = {"lint": [], "ground": [], "rights": [], "contract": []}
+    warnings_by_gate = {"lint": [], "ground": [], "rights": [], "contract": []}
     stats = {"files": 0, "skill_md_lines": 0, "methods_referenced": [], "r1_overlap_hits": 0, "blockquotes": 0}
 
     if not skill_dir.is_dir():
@@ -265,6 +266,11 @@ def check_skill(skill_dir: Path, run_dir: Path | None = None, profile: str = "au
             txt = _load_text_for_overlap(p, 800_000)
             if PLACEHOLDER_RE.search(txt):
                 errors_by_gate["lint"].append(f"placeholder marker found in {rel}: {PLACEHOLDER_RE.search(txt).group(0)}")
+        if ext in {".md", ".txt", ".py", ".mjs", ".js", ".json", ".jsonl", ".yml", ".yaml", ".sh", ".toml", ".html", ".cfg"} and not in_fix and not is_core:
+            txt = _load_text_for_overlap(p, 1_000_000)
+            secret_hits = contracts.scan_secret_kinds(txt)
+            if secret_hits:
+                errors_by_gate["rights"].append(f"possible secret/PII pattern ({','.join(secret_hits)}) found in {rel}")
 
     # required files / notice
     notice = skill_dir / "NOTICE.md"
@@ -364,15 +370,34 @@ def check_skill(skill_dir: Path, run_dir: Path | None = None, profile: str = "au
         errors_by_gate["rights"].append(f"R1 verbatim overlap detected in {h['file']}: {h['windows']} window(s) kinds={','.join(h['kinds'])} sample={h['sample_hash']}")
     rights_meta = {"overlap_status": "checked" if r1_idx is not None else "not_applicable", "r1_files": len(list(r1_effective.rglob("*"))) if r1_effective and r1_effective.is_dir() else 0, "whitelist_phrases": len(whitelist), "quote_budget": {"cjk_chars": qstats["cjk_chars"], "en_words": qstats["en_words"], "blockquotes": qstats["blockquotes"]}}
 
+    # v1.2 contract / precision / mode gate (single-source runs with one_spec.json; legacy v1 accepted with warning)
+    contract_meta = {"status": "not_applicable", "spec_schema": None, "skill_mode": None}
+    if run_dir:
+        one = load_json(run_dir / "one.json", {}) or {}
+        spec = load_json(run_dir / "one_spec.json") or load_json(run_dir / "work" / "one" / "one_spec.json")
+        if one.get("mode") == "single_source" and isinstance(spec, dict) and pkg_name == one.get("name"):
+            try:
+                c_errs, c_warn, c_info = contracts.validate_spec_contract(spec, one, spec.get("claims") or [], spec.get("method_atoms") or [])
+                errors_by_gate["contract"].extend(c_errs)
+                warnings_by_gate["contract"].extend(c_warn)
+                contract_meta = {"status": "checked", "spec_schema": c_info.get("spec_schema"), "skill_mode": c_info.get("skill_mode"), "precision_counts": c_info.get("precision_counts"), "l2_heavy": c_info.get("l2_heavy")}
+            except Exception as exc:
+                errors_by_gate["contract"].append(f"contract gate error: {type(exc).__name__}: {exc}")
+                contract_meta = {"status": "error"}
+        else:
+            warnings_by_gate["contract"].append("contract gate not applicable: no single-source one_spec matching this skill")
+    else:
+        warnings_by_gate["contract"].append("contract gate not applicable without --run context")
+
     gates = {}
-    for g in ("lint", "ground", "rights"):
+    for g in ("lint", "ground", "rights", "contract"):
         gates[g] = {"status": "pass" if not errors_by_gate[g] else "fail", "errors": errors_by_gate[g], "warnings": warnings_by_gate[g]}
-    all_errors = [f"[{g}] {e}" for g in ("lint", "ground", "rights") for e in errors_by_gate[g]]
-    all_warnings = [f"[{g}] {w}" for g in ("lint", "ground", "rights") for w in warnings_by_gate[g]]
+    all_errors = [f"[{g}] {e}" for g in ("lint", "ground", "rights", "contract") for e in errors_by_gate[g]]
+    all_warnings = [f"[{g}] {w}" for g in ("lint", "ground", "rights", "contract") for w in warnings_by_gate[g]]
     result = {
         "gate": "skill", "skill": pkg_name, "profile": profile, "path": str(skill_dir), "checked_at": now_iso(),
         "pass": len(all_errors) == 0, "errors": all_errors, "warnings": all_warnings, "gates": gates,
-        "stats": {**stats, "py_checked": py_checked, "js_checked": js_checked, "total_bytes": total_bytes, "rights": rights_meta},
+        "stats": {**stats, "py_checked": py_checked, "js_checked": js_checked, "total_bytes": total_bytes, "rights": rights_meta, "contract": contract_meta},
         "package_digest": hashlib.sha256("\n".join(sorted(file_digests)).encode("utf-8")).hexdigest(),
     }
     return result
